@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String          @id @default(cuid())
+  email           String          @unique
+  name            String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  // Preferences
+  defaultIndustry String?
+  defaultAudience String?
+  defaultTone     String?
+
+  // Relations
+  contentIdeas    ContentIdea[]
+  captions        Caption[]
+  hashtagSets     HashtagSet[]
+  sourceContents  SourceContent[]
+  generatedPosts  GeneratedPost[]
+
+  // Rate limiting
+  dailyGenerations Int            @default(0)
+  lastGenerationDate DateTime?
+}
+
+model ContentIdea {
+  id                  String   @id @default(cuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Input parameters
+  industry            String
+  targetAudience      String
+  contentGoals        String[] // Array of goals
+  contentPillars      String[] // User-defined themes
+  toneOfVoice         String?
+  productsToPromote   String[]
+  upcomingEvents      String[]
+
+  // Generated content
+  dayNumber           Int
+  title               String
+  contentType         String
+  platformRecommendation String[]
+  contentPillar       String
+  hookLine            String
+  keyPoints           String[]
+  callToAction        String
+  engagementPrediction String
+  bestPostingTime     String
+
+  // Metadata
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  isEdited            Boolean  @default(false)
+
+  @@index([userId])
+}
+
+model Caption {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Input
+  contentTopic    String
+  platform        String
+  tone            String?
+  includeEmoji    String   @default("moderate")
+  ctaType         String?
+  hashtagPreference String @default("standard")
+
+  // Generated
+  captionText     String
+  characterCount  Int
+  hashtags        String[]
+
+  // Scoring
+  hookStrength    Int?
+  readability     Int?
+  ctaClarity      Int?
+  engagementPotential Int?
+
+  // Metadata
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  isDraft         Boolean  @default(true)
+
+  @@index([userId])
+}
+
+model HashtagSet {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name        String
+  hashtags    Json     // Categorized hashtags
+  platform    String
+  strategy    String
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model SourceContent {
+  id              String          @id @default(cuid())
+  userId          String
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title           String
+  content         String
+  sourceType      String          // blog, video, podcast, etc.
+  sourceUrl       String?
+
+  // Extracted data
+  keywords        String[]
+  mainPoints      String[]
+
+  // Relations
+  generatedPosts  GeneratedPost[]
+
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([userId])
+}
+
+model GeneratedPost {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceContentId String
+  sourceContent   SourceContent @relation(fields: [sourceContentId], references: [id], onDelete: Cascade)
+
+  // Post details
+  postNumber      Int
+  postType        String
+  platforms       String[]
+  publishDay      Int
+
+  // Content
+  caption         String
+  imageDescription String?
+  slideContents   Json?         // For carousels
+
+  // Metadata
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([userId])
+  @@index([sourceContentId])
+}
